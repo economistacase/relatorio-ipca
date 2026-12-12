@@ -72,10 +72,24 @@ jobs:
         if: steps.ref.outputs.mudou == 'true'
         uses: quarto-dev/quarto-actions/setup@v2
 
+      # Quando o Package Manager não tem binário de um pacote para a imagem do
+      # runner, o R compila do código-fonte e precisa dos headers do sistema.
+      # Em dez/2026 o pacote curl 8.3.0 falhou por falta do libcurl-dev.
+      - name: Instalar dependências de sistema
+        if: steps.ref.outputs.mudou == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcurl4-openssl-dev libssl-dev libxml2-dev
+
       - name: Instalar pacotes R
         if: steps.ref.outputs.mudou == 'true'
         run: |
-          Rscript -e 'install.packages(c("rbcb","sidrar","dplyr","tidyr","lubridate","slider","ggplot2","scales","knitr","rmarkdown","httr","tibble"))'
+          Rscript -e '
+            pacotes <- c("rbcb","sidrar","dplyr","tidyr","lubridate","slider","ggplot2","scales","knitr","rmarkdown","httr","tibble")
+            install.packages(pacotes)
+            faltando <- pacotes[!vapply(pacotes, requireNamespace, logical(1), quietly = TRUE)]
+            if (length(faltando)) stop("Pacotes não instalados: ", paste(faltando, collapse = ", "))
+          '
 
       - name: Renderizar relatório com dados atualizados
         if: steps.ref.outputs.mudou == 'true'
