@@ -107,6 +107,36 @@ rm -rf _freeze/relatorio_ipca
 quarto render
 ```
 
+## Atualização automática (GitHub Actions)
+
+O workflow `.github/workflows/atualizar-relatorio.yml` roda todo dia entre os
+dias 8 e 15 do mês, às 12:00 UTC. Ele consulta a série 433 do BCB e só
+renderiza o relatório quando o mês de referência publicado for diferente do
+que está em `referencia_ipca.txt`. Nesse caso faz o commit de `docs/` e de
+`referencia_ipca.txt` no `main`.
+
+Para rodar fora do agendamento, em **Actions → Atualizar relatório IPCA → Run
+workflow**, ou pela linha de comando:
+
+```bash
+gh workflow run atualizar-relatorio.yml               # só renderiza se houver mês novo
+gh workflow run atualizar-relatorio.yml -f forcar=true # renderiza mesmo sem mês novo
+```
+
+O relatório local em `docs/` só muda depois de um `git pull`.
+
+### Dependências de sistema
+
+Antes de instalar os pacotes R, o workflow instala `libcurl4-openssl-dev`,
+`libssl-dev` e `libxml2-dev`. Quando o Posit Package Manager não tem binário
+de um pacote para a imagem do runner, o R compila o pacote do código-fonte e
+precisa desses headers. Em dezembro de 2026, com o runner em Ubuntu 26.04, o
+pacote `curl` 8.3.0 falhou por falta do libcurl e o render quebrou.
+
+O passo de instalação também verifica se todos os pacotes carregam e para com
+erro se algum faltar. Assim a falha aparece na instalação, com o nome do
+pacote, e não depois, no meio do render.
+
 ## Licença
 
 MIT — veja [LICENSE](LICENSE) para detalhes.
